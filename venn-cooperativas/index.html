@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Venn de cooperativas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday field tool, sturdy and plain, used one-handed while interviewing a cooperative
+   IDEA the clipboard field sheet: green header band, laterite earth for what hinders the cooperative
+   PICTURE the live Venn diagram: the interviewed cooperative at the centre, each actor a circle sized by importance and placed by proximity
+   COLOUR white ground, deep green band and marks, laterite red for actors that hinder, grey for neutral
+   TYPE Barlow Condensed for titles and numbers + Barlow for text
+   LAYOUT laptop: score cards left, diagram sticky right; phone: title, diagram, cards, results, comparison, sticky save bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1711);--ink:light-dark(#14211a,#e8efe9);--mute:light-dark(#56645b,#a3b2a8);--line:light-dark(#d5ddd7,#2c3c31);--panel:light-dark(#f2f6f2,#152219);--leaf:light-dark(#2e6b3b,#5fb071);--band:light-dark(#1f4d2b,#143820);--earth:light-dark(#b4441f,#e0734c);--neu:light-dark(#7d8580,#9aa39d)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,6vw,46px)}
+h2{font-size:28px;margin-bottom:12px}
+header{background:var(--band);color:#fff;padding:22px max(5vw,16px) 20px}
+header p{margin:6px 0 16px;color:#d6e6d9;max-width:62ch}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;max-width:1100px}
+.meta label{font-size:14px;color:#d6e6d9;display:grid;gap:4px}
+input,textarea,select{font:16px Barlow,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
+select{min-height:44px;width:auto;max-width:100%}
+header input{background:#fff;color:#14211a;border-color:transparent}
+input:focus-visible,textarea:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--earth);outline-offset:2px}
+button{font:600 16px Barlow,system-ui,sans-serif;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;cursor:pointer}
+button.main{background:var(--leaf);border-color:var(--leaf);color:#fff}
+button:active{transform:translateY(1px)}
+.wrap{display:grid;gap:24px;padding:20px max(5vw,16px);max-width:1240px;margin:0 auto}
+@media(min-width:900px){.wrap.two{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:start}.side{position:sticky;top:12px;order:2}}
+.side{display:grid;gap:12px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fig{position:relative;height:clamp(330px,82vw,540px);background:var(--panel);border-radius:12px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Barlow,system-ui,sans-serif;paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin:0}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.note{font-size:14px;color:var(--mute);margin:0}
+.flag{background:light-dark(#fff3d6,#3a2f12);color:var(--ink);border-radius:8px;padding:10px 12px;font-size:15px;margin:0 0 12px}
+details.guia{border:1px solid var(--line);border-radius:12px;padding:0 14px;margin-bottom:12px}
+details.guia summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+details.guia ol{margin:0 0 12px;padding-left:20px;font-size:15px;display:grid;gap:4px}
+details.guia small{color:var(--mute)}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;display:grid;gap:10px}
+.card.done{border-color:var(--leaf)}
+.top{display:flex;gap:8px;align-items:center}
+.top input{font-weight:600}
+.x{flex:none;width:44px;padding:0;color:var(--mute)}
+.q{font-size:14px;color:var(--mute);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.q b{color:var(--ink);font-weight:600}
+.n5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.n5 button{font-family:"Barlow Condensed",sans-serif;font-size:22px;padding:0}
+.n5 button[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.rel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rel button[aria-pressed=true][data-r=a]{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.rel button[aria-pressed=true][data-r=n]{background:var(--neu);border-color:var(--neu);color:#fff}
+.rel button[aria-pressed=true][data-r=r]{background:var(--earth);border-color:var(--earth);color:#fff}
+textarea{min-height:44px;resize:vertical;font-size:15px}
+.add{display:flex;gap:8px;margin-bottom:10px}
+.grp{font-size:14px;color:var(--mute);margin:10px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font-weight:500;font-size:15px;border-style:dashed}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.cmp td.num{font-weight:600}
+.cmp td.a{color:var(--leaf)}.cmp td.r{color:var(--earth)}.cmp td.n{color:var(--mute)}
+.cmp th:first-child,.cmp td:first-child{position:sticky;left:0;background:var(--bg)}
+.swot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:14px}
+.swot div{background:var(--panel);border-radius:10px;padding:12px}
+.swot h3{font-size:22px;margin-bottom:6px}
+.swot ul{margin:0;padding-left:18px;font-size:15px}
+.list{display:grid;gap:8px;margin:10px 0}
+.list h3{font-size:20px;margin-top:8px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 12px}
+.item small{display:block;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;justify-content:flex-end;align-items:center;z-index:5}
+.bar span{margin-right:auto;font-size:14px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6;max-width:90vw}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.bar a{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Diagrama de Venn para cooperativas</h1>
+  <p>Modelo para entrevistar cooperativas. Pergunte quem se relaciona com a cooperativa e dê notas de 1 a 5 para cada ator. O diagrama, a leitura para a SWOT e a comparação entre cooperativas se atualizam sozinhos.</p>
+  <div class="meta">
+    <label for="m-coop">Cooperativa<input id="m-coop" autocomplete="off" placeholder="Nome ou sigla"></label>
+    <label for="m-local">Município / UF<input id="m-local" autocomplete="off" placeholder="Ex.: Parauapebas / PA"></label>
+    <label for="m-nome">Entrevistado<input id="m-nome" autocomplete="off" placeholder="Nome ou apelido"></label>
+    <label for="m-funcao">Função na cooperativa<input id="m-funcao" autocomplete="off" placeholder="Ex.: presidente, cooperado"></label>
+    <label for="m-data">Data<input id="m-data" type="date"></label>
+  </div>
+</header>
+
+<main class="wrap two">
+  <section class="side" id="diagrama" aria-label="Diagrama">
+    <div class="seg" role="group" aria-label="O que mostrar">
+      <button id="v-atual" aria-pressed="true">Esta entrevista</button>
+      <button id="v-media" aria-pressed="false">Média</button>
+      <select id="v-coop" aria-label="Média de qual cooperativa" hidden></select>
+    </div>
+    <div class="fig"><svg id="svg" role="img" aria-label="Diagrama de Venn dos atores da cooperativa"></svg></div>
+    <p class="key"><span><i class="dot" style="background:var(--leaf)"></i>Ajuda</span><span><i class="dot" style="background:var(--neu)"></i>Neutra</span><span><i class="dot" style="background:var(--earth)"></i>Atrapalha</span><span>Círculo maior = mais importante · mais perto do centro = mais presente</span></p>
+    <p class="note" id="pend"></p>
+  </section>
+
+  <section id="notas" aria-label="Notas por ator">
+    <h2>Notas por ator</h2>
+    <p class="flag" id="exflag" hidden>Notas de exemplo, só para você ver o diagrama funcionando. Toque em <b>Nova entrevista</b> lá embaixo para zerar.</p>
+    <p class="note" id="medianote" hidden>Mostrando a média das entrevistas salvas. Volte para <b>Esta entrevista</b> para dar notas.</p>
+    <details class="guia" id="guia">
+      <summary>Perguntas para levantar os atores</summary>
+      <ol>
+        <li>Para quem a cooperativa vende a produção? Quem define o preço?</li>
+        <li>De onde vem o dinheiro para custeio, investimento e capital de giro?</li>
+        <li>Quem dá assistência técnica, capacitação ou apoio na gestão?</li>
+        <li>Quem fiscaliza, licencia ou cobra a cooperativa (ambiental, sanitário, fiscal)?</li>
+        <li>Quais órgãos públicos ou programas a cooperativa acessa (PAA, PNAE, Pronaf)?</li>
+        <li>Com quais outras cooperativas, associações ou redes vocês trabalham juntos?</li>
+        <li>Quem disputa o mesmo mercado ou a mesma matéria-prima?</li>
+        <li>Como é a relação com os cooperados e suas famílias? Quem participa das assembleias?</li>
+      </ol>
+      <p class="note" style="margin-bottom:12px">Para cada ator: <b>importância</b> (se ele sumisse, a cooperativa continuaria igual?), <b>proximidade</b> (com que frequência há contato) e se ele <b>ajuda ou atrapalha</b>.</p>
+    </details>
+    <div id="cards"></div>
+    <div id="addbox">
+      <div class="add"><input id="newname" placeholder="Outro ator (ex.: Emater)" autocomplete="off"><button id="addbtn" class="main">Incluir</button></div>
+      <div id="chips"></div>
+    </div>
+  </section>
+</main>
+
+<section class="wrap" aria-label="Resultado">
+  <div>
+  <h2>Resultado</h2>
+  <p class="note">Índice de relação = importância × proximidade (de 1 a 25). Parceiro-chave: as duas notas 4 ou mais.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Ator</th><th class="num">Import.</th><th class="num">Prox.</th><th class="num">Índice</th><th>Relação</th><th>Leitura</th></tr></thead><tbody id="tb"></tbody></table></div>
+  <div class="swot" id="swot"></div>
+  <p class="note" style="margin-top:8px">As pistas saem das notas. Confira com o que o entrevistado falou antes de levar para a SWOT.</p>
+  </div>
+</section>
+
+<section class="wrap" aria-label="Comparar cooperativas">
+  <div>
+  <h2>Comparar cooperativas</h2>
+  <p class="note">Índice médio de cada ator por cooperativa, a partir das entrevistas salvas. Cor = relação mais citada: <span style="color:var(--leaf);font-weight:600">ajuda</span>, <span style="color:var(--mute);font-weight:600">neutra</span>, <span style="color:var(--earth);font-weight:600">atrapalha</span>. Traço = ator não citado.</p>
+  <div class="scroll" id="cmp"></div>
+  </div>
+</section>
+
+<section class="wrap" aria-label="Entrevistas salvas">
+  <div>
+  <h2>Entrevistas salvas</h2>
+  <p class="note">Ficam guardadas neste aparelho, agrupadas por cooperativa. Baixe a planilha para não perder.</p>
+  <div class="list" id="saved"></div>
+  <div class="row">
+    <button id="png">Baixar imagem do diagrama</button>
+    <button id="csv">Baixar planilha (CSV)</button>
+    <button id="copy">Copiar resumo</button>
+    <button id="reset">Nova entrevista</button>
+  </div>
+  </div>
+</section>
+
+<div class="bar"><span id="count"></span><a href="#diagrama" style="color:var(--leaf);font-weight:600;margin-right:6px">Ver diagrama</a><button class="main" id="save">Salvar entrevista</button></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const IMP=['Quase não faz diferença','Ajuda pouco','Importante','Muito importante','Sem ele a cooperativa para'];
+const PROX=['Quase nunca há contato','Contato raro','De vez em quando','Contato frequente','Lado a lado, toda semana'];
+const REL={a:'Ajuda',n:'Neutra',r:'Atrapalha'};
+const GROUPS=[
+  ['Base social',['Cooperados','Famílias dos cooperados','Associações e comunidades','Jovens e mulheres']],
+  ['Mercado',['Compradores / indústria','Atravessadores','Supermercados e varejo','Feiras e venda direta','CONAB / PAA','Escolas (PNAE)','Concorrentes']],
+  ['Crédito',['Bancos públicos','Cooperativas de crédito','Fundos e doações']],
+  ['Poder público',['Prefeitura','Governo do estado','Órgão ambiental','Vigilância sanitária / MAPA','Receita e fisco']],
+  ['Apoio técnico',['Assistência técnica (ATER / Emater)','OCB / Sescoop','SEBRAE','Universidades e institutos','ONGs']],
+  ['Redes',['Outras cooperativas','Centrais e federações','Sindicatos rurais','Empresas da região']]
+];
+const START=['Cooperados','Compradores / indústria','Prefeitura','Assistência técnica (ATER / Emater)','OCB / Sescoop','Cooperativas de crédito','Outras cooperativas'];
+const $=id=>document.getElementById(id);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const f1=v=>Number.isInteger(v)?String(v):v.toFixed(1).replace('.',',');
+const norm=s=>String(s||'').trim().toLowerCase();
+const meta0=()=>({coop:'',local:'',nome:'',funcao:'',data:today()});
+const example=()=>({meta:{...meta0(),coop:'Cooperativa exemplo'},example:true,actors:[['Cooperados',5,5,'a'],['Compradores / indústria',5,3,'n'],['Atravessadores',3,4,'r'],['Prefeitura',3,2,'n'],['Assistência técnica (ATER / Emater)',4,2,'a'],['OCB / Sescoop',2,2,'n'],['Cooperativas de crédito',4,3,'a']].map(([name,imp,prox,rel])=>({id:uid(),name,imp,prox,rel,obs:''}))});
+const blank=(names,meta)=>({meta:{...meta0(),...(meta||{}),nome:'',funcao:'',data:today()},example:false,actors:names.map(name=>({id:uid(),name,imp:null,prox:null,rel:'n',obs:''}))});
+
+let S,saved=[],view='atual',coopSel='';
+try{const st=JSON.parse(localStorage.getItem('vennCooperativas')||'{}');S=st.cur;saved=st.saved||[]}catch(e){}
+const persist=()=>{try{localStorage.setItem('vennCooperativas',JSON.stringify({cur:S,saved}))}catch(e){}};
+
+const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2200)};
+const scored=list=>list.filter(a=>a.imp!=null&&a.prox!=null&&a.name.trim());
+const coops=()=>{const m=new Map();for(const it of saved){const k=norm(it.meta.coop)||'—';if(!m.has(k))m.set(k,{k,name:it.meta.coop.trim()||'Sem nome',local:it.meta.local||'',items:[]});m.get(k).items.push(it)}return [...m.values()]};
+
+function averaged(items){
+  const map=new Map();
+  for(const it of items)for(const a of scored(it.actors)){
+    const k=norm(a.name);let m=map.get(k);
+    if(!m){m={id:k,name:a.name.trim(),imp:0,prox:0,n:0,rs:{a:0,n:0,r:0}};map.set(k,m)}
+    m.imp+=a.imp;m.prox+=a.prox;m.n++;m.rs[a.rel]++;
+  }
+  return [...map.values()].map(m=>({id:m.id,name:m.name,n:m.n,imp:m.imp/m.n,prox:m.prox/m.n,rel:Object.entries(m.rs).sort((x,y)=>y[1]-x[1])[0][0]}));
+}
+const mediaItems=()=>coopSel?saved.filter(it=>(norm(it.meta.coop)||'—')===coopSel):saved;
+const data=()=>view==='media'?averaged(mediaItems()):scored(S.actors);
+const centre=()=>{if(view==='media'){const c=coops().find(c=>c.k===coopSel);return c?c.name:'Cooperativas'}return S.meta.coop.trim()||'Cooperativa'};
+const cls=a=>a.imp>=4&&a.prox>=4?'Parceiro-chave':a.imp>=4?'Importante, mas distante':a.prox>=4?'Presente, pouco decisivo':'Periférico';
+
+function swot(list){
+  const F=[],O=[],A=[];
+  for(const a of list){
+    const nm=`<b>${esc(a.name)}</b>`;
+    if(a.rel==='r'&&a.imp>=3)A.push(`${nm} tem peso (importância ${f1(a.imp)}) e hoje atrapalha.`);
+    else if(a.imp>=4&&a.prox>=4&&a.rel==='a')F.push(`Relação forte e próxima com ${nm}.`);
+    else if(a.imp>=4&&a.prox<4)O.push(`Aproximar ${nm}: importância ${f1(a.imp)}, proximidade ${f1(a.prox)}.`);
+    else if(a.imp<4&&a.prox>=4&&a.rel==='a')F.push(`${nm} está sempre perto e ajuda.`);
+  }
+  const strong=list.filter(a=>a.imp>=4&&a.rel==='a');
+  if(list.length>=3&&strong.length===1)A.push(`Só um parceiro forte que ajuda (<b>${esc(strong[0].name)}</b>): risco de dependência.`);
+  if(list.length>=3&&!strong.length)A.push('Nenhum ator importante que ajude: a cooperativa está isolada.');
+  const box=(t,arr,empty)=>`<div><h3>${t}</h3><ul>${arr.length?arr.map(x=>`<li>${x}</li>`).join(''):`<li>${empty}</li>`}</ul></div>`;
+  return box('Forças',F,'Nada apontado pelas notas.')+box('Oportunidades',O,'Nenhum ator importante e distante.')+box('Ameaças',A,'Nada apontado pelas notas.');
+}
+
+const CSSP={ring:'var(--line)',ink:'var(--ink)',mute:'var(--mute)',coex:'var(--leaf)',a:'var(--leaf)',n:'var(--neu)',r:'var(--earth)'};
+const HEXP={ring:'#cfd8d1',ink:'#14211a',mute:'#56645b',coex:'#2e6b3b',a:'#2e6b3b',n:'#7d8580',r:'#b4441f'};
+
+function drawSVG(W,y0,y1,list,P,k){
+  const cx=W/2,cy=(y0+y1)/2,R=Math.min(W,y1-y0)/2-6,n=Math.max(list.length,1);
+  const rA=R*(n>8?.13:n>5?.15:.17),rB=rA*.4,r0=R*.17,pad=(W<420?28:36)*k;
+  const dN=r0+rB*.5,dF=R-rA*.5-pad;
+  const D=p=>dN+(5-p)/4*(dF-dN),RA=i=>rB+(i-1)/4*(rA-rB);
+  let s='';
+  for(const p of [5,3,1])s+=`<circle cx="${cx}" cy="${cy}" r="${D(p)}" fill="none" style="stroke:${P.ring}" stroke-width="${k}" stroke-dasharray="${4*k} ${4*k}"/>`;
+  s+=`<text x="${cx}" y="${cy-D(1)-5*k}" text-anchor="middle" font-size="${11.5*k}" style="fill:${P.mute}">proximidade 1</text><text x="${cx}" y="${cy-D(3)-5*k}" text-anchor="middle" font-size="${11.5*k}" style="fill:${P.mute}">3</text>`;
+  let lab=centre();if(lab.length>12)lab=lab.slice(0,11)+'…';
+  const fs=Math.min(18*k,(r0*2-10*k)/(Math.max(lab.length,4)*.56));
+  s+=`<circle cx="${cx}" cy="${cy}" r="${r0}" style="fill:${P.coex}"/><text x="${cx}" y="${cy+fs*.35}" text-anchor="middle" font-size="${fs}" font-weight="700" style="fill:#fff;stroke:none">${esc(lab)}</text>`;
+  const pos=list.map((a,i)=>{const t=(-90+180/n+i*360/n)*Math.PI/180;return{a,t,d:D(a.prox),r:RA(a.imp)}});
+  for(const q of [...pos].sort((x,y)=>y.r-x.r)){
+    const x=cx+Math.cos(q.t)*q.d,y=cy+Math.sin(q.t)*q.d;
+    s+=`<circle cx="${x}" cy="${y}" r="${q.r}" style="fill:${P[q.a.rel]};stroke:${P[q.a.rel]}" fill-opacity=".22" stroke-width="${2*k}"/>`;
+  }
+  const max=W<420?15:24;
+  for(const q of pos){
+    const c=Math.cos(q.t),sn=Math.sin(q.t),L=q.d+q.r+8*k;
+    let lx=cx+c*L,ly=cy+sn*L,anc=c>.35?'start':c<-.35?'end':'middle';
+    const nm=q.a.name.length>max?q.a.name.slice(0,max-1)+'…':q.a.name,est=nm.length*7*k;
+    if(anc==='start'&&lx+est>W-4){lx=W-4;anc='end'}
+    if(anc==='end'&&lx-est<4){lx=4;anc='start'}
+    if(anc==='middle'){lx=Math.min(Math.max(lx,est/2+4),W-est/2-4)}
+    const a1=sn<-.35?ly-15*k:sn>.35?ly+12*k:ly-2*k;
+    s+=`<text x="${lx}" y="${a1}" text-anchor="${anc}" font-size="${13*k}" font-weight="600" style="fill:${P.ink}">${esc(nm)}</text><text x="${lx}" y="${a1+14*k}" text-anchor="${anc}" font-size="${11.5*k}" style="fill:${P.mute}">imp. ${f1(q.a.imp)} · prox. ${f1(q.a.prox)}</text>`;
+  }
+  if(!list.length)s+=`<text x="${cx}" y="${cy+r0+28*k}" text-anchor="middle" font-size="${14*k}" style="fill:${P.mute}">${view==='media'?'Nenhuma entrevista salva ainda':'Dê notas aos atores para desenhar'}</text>`;
+  return s;
+}
+const svg=$('svg');
+const draw=()=>{const bb=svg.getBoundingClientRect(),W=bb.width,H=bb.height;if(!W)return;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=drawSVG(W,0,H,data(),CSSP,1)};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+function card(a){
+  const btns=(key,lab)=>[1,2,3,4,5].map(v=>`<button data-k="${key}" data-v="${v}" aria-pressed="${a[key]===v}" aria-label="${lab} ${v}">${v}</button>`).join('');
+  return `<div class="card${a.imp&&a.prox?' done':''}" data-id="${a.id}">
+  <div class="top"><input aria-label="Nome do ator" data-f="name" value="${esc(a.name)}"><button class="x" data-del aria-label="Remover ${esc(a.name)}">✕</button></div>
+  <div class="q"><span>Se ele sumisse, a cooperativa continuaria igual?</span><b>${a.imp?esc(IMP[a.imp-1]):'Importância'}</b></div>
+  <div class="n5">${btns('imp','Importância')}</div>
+  <div class="q"><span>Vocês têm contato sempre?</span><b>${a.prox?esc(PROX[a.prox-1]):'Proximidade'}</b></div>
+  <div class="n5">${btns('prox','Proximidade')}</div>
+  <div class="rel">${Object.entries(REL).map(([r,t])=>`<button data-r="${r}" aria-pressed="${a.rel===r}">${t}</button>`).join('')}</div>
+  <textarea data-f="obs" rows="1" aria-label="Observação sobre ${esc(a.name)}" placeholder="O que o entrevistado disse (opcional)">${esc(a.obs)}</textarea></div>`;
+}
+
+function renderCards(){
+  const media=view==='media';
+  $('cards').hidden=media;$('addbox').hidden=media;$('guia').hidden=media;$('medianote').hidden=!media;
+  $('exflag').hidden=media||!S.example;
+  $('cards').innerHTML=S.actors.map(card).join('');
+  const have=new Set(S.actors.map(a=>norm(a.name)));
+  $('chips').innerHTML=GROUPS.map(([g,list])=>{const left=list.filter(p=>!have.has(norm(p)));return left.length?`<p class="grp">${g}</p><div class="chips">${left.map(p=>`<button data-preset="${esc(p)}">+ ${esc(p)}</button>`).join('')}</div>`:''}).join('');
+}
+function renderCompare(){
+  const cs=coops();
+  if(!cs.length){$('cmp').innerHTML='<p class="note">Salve entrevistas de pelo menos uma cooperativa para comparar.</p>';return}
+  const avg=cs.map(c=>new Map(averaged(c.items).map(a=>[a.id,a])));
+  const names=new Map();avg.forEach(m=>m.forEach(a=>{if(!names.has(a.id))names.set(a.id,a.name)}));
+  const rows=[...names].map(([id,name])=>({id,name,cells:avg.map(m=>m.get(id)),hits:avg.filter(m=>m.has(id)).length}))
+    .sort((x,y)=>y.hits-x.hits||x.name.localeCompare(y.name,'pt'));
+  $('cmp').innerHTML=`<table class="cmp"><thead><tr><th>Ator</th>${cs.map(c=>`<th class="num">${esc(c.name)}<br><small>${c.items.length} entr.</small></th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.name)}</td>${r.cells.map(a=>a?`<td class="num ${a.rel}" title="${REL[a.rel]} · imp. ${f1(a.imp)} · prox. ${f1(a.prox)}">${f1(Math.round(a.imp*a.prox*10)/10)}</td>`:'<td class="num n">–</td>').join('')}</tr>`).join('')}</tbody></table>`;
+}
+function renderOut(){
+  const list=data().slice().sort((x,y)=>y.imp*y.prox-x.imp*x.prox);
+  $('tb').innerHTML=list.length?list.map(a=>`<tr><td data-l="Ator"><b>${esc(a.name)}</b>${a.n?` <small style="color:var(--mute)">(${a.n} resp.)</small>`:''}</td><td class="num" data-l="Importância">${f1(a.imp)}</td><td class="num" data-l="Proximidade">${f1(a.prox)}</td><td class="num" data-l="Índice">${f1(Math.round(a.imp*a.prox*10)/10)}</td><td data-l="Relação">${REL[a.rel]}</td><td data-l="Leitura">${cls(a)}</td></tr>`).join(''):`<tr><td colspan="6" class="note">Sem notas ainda.</td></tr>`;
+  $('swot').innerHTML=swot(list);
+  const pend=view==='atual'?S.actors.filter(a=>a.name.trim()&&(a.imp==null||a.prox==null)).map(a=>a.name):[];
+  $('pend').textContent=pend.length?`Ainda sem nota: ${pend.join(', ')}.`:'';
+  const cs=coops(),mi=mediaItems();
+  $('count').textContent=view==='media'?`Média de ${mi.length} entrevista${mi.length===1?'':'s'}`:`${scored(S.actors).length} de ${S.actors.length} atores com nota`;
+  $('v-media').textContent=`Média (${saved.length})`;
+  const sel=$('v-coop');sel.hidden=view!=='media'||!cs.length;
+  sel.innerHTML=`<option value="">Todas as cooperativas</option>`+cs.map(c=>`<option value="${esc(c.k)}"${c.k===coopSel?' selected':''}>${esc(c.name)} (${c.items.length})</option>`).join('');
+  $('saved').innerHTML=cs.length?cs.map(c=>`<h3>${esc(c.name)}${c.local?` <small class="note">· ${esc(c.local)}</small>`:''}</h3>`+c.items.map(it=>`<div class="item"><div>${esc(it.meta.nome||'Sem nome')}<small>${esc(it.meta.funcao||'função não informada')} · ${esc(it.meta.data||'')} · ${scored(it.actors).length} atores</small></div><button data-rm="${esc(it.id)}">Excluir</button></div>`).join('')).join(''):'<p class="note">Nenhuma entrevista salva ainda.</p>';
+  renderCompare();
+  draw();
+}
+function render(){
+  for(const k of ['coop','local','nome','funcao','data'])$('m-'+k).value=S.meta[k]||'';
+  $('v-atual').setAttribute('aria-pressed',view==='atual');$('v-media').setAttribute('aria-pressed',view==='media');
+  renderCards();renderOut();
+}
+const changed=(cards)=>{S.example=false;persist();if(cards)renderCards();renderOut()};
+
+for(const k of ['coop','local','nome','funcao','data'])$('m-'+k).addEventListener('input',e=>{S.meta[k]=e.target.value;persist();if(k==='coop')draw()});
+$('cards').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const a=S.actors.find(x=>x.id===b.closest('.card').dataset.id);if(!a)return;
+  if(b.dataset.k){a[b.dataset.k]=+b.dataset.v;changed(true);}
+  else if(b.dataset.r){a.rel=b.dataset.r;changed(true)}
+  else if('del' in b.dataset){
+    if(b.dataset.sure){S.actors=S.actors.filter(x=>x!==a);changed(true);toast(`${a.name} removido`)}
+    else{b.dataset.sure='1';b.textContent='?';b.setAttribute('aria-label','Toque de novo para remover');setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='✕'}},2500)}
+  }
+});
+$('cards').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const a=S.actors.find(x=>x.id===e.target.closest('.card').dataset.id);a[f]=e.target.value;S.example=false;persist();if(f==='name')renderOut()});
+const addActor=name=>{name=name.trim();if(!name)return;if(S.actors.some(a=>norm(a.name)===norm(name))){toast('Esse ator já está na lista');return}S.actors.push({id:uid(),name,imp:null,prox:null,rel:'n',obs:''});changed(true)};
+$('addbtn').addEventListener('click',()=>{addActor($('newname').value);$('newname').value=''});
+$('newname').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('addbtn').click()}});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-preset]');if(b)addActor(b.dataset.preset)});
+$('v-atual').addEventListener('click',()=>{view='atual';render()});
+$('v-media').addEventListener('click',()=>{view='media';const k=norm(S.meta.coop);coopSel=coops().some(c=>c.k===k)?k:'';render()});
+$('v-coop').addEventListener('change',e=>{coopSel=e.target.value;renderOut()});
+
+$('save').addEventListener('click',()=>{
+  if(view==='media'){view='atual';render();return}
+  if(S.example){toast('Essas são notas de exemplo. Toque em Nova entrevista para começar');return}
+  if(!S.meta.coop.trim()){toast('Informe o nome da cooperativa antes de salvar');$('m-coop').focus();return}
+  if(!scored(S.actors).length){toast('Dê pelo menos uma nota antes de salvar');return}
+  saved.push({id:uid(),meta:{...S.meta},actors:S.actors.map(a=>({...a}))});
+  S=blank(S.actors.map(a=>a.name),S.meta);persist();render();scrollTo({top:0,behavior:'smooth'});
+  toast(`Entrevista salva (${saved.length}). Notas zeradas para a próxima.`);
+});
+$('reset').addEventListener('click',e=>{
+  const b=e.currentTarget;
+  if(!b.dataset.sure&&scored(S.actors).length&&!S.example){b.dataset.sure='1';b.textContent='Zerar notas? Toque de novo';setTimeout(()=>{delete b.dataset.sure;b.textContent='Nova entrevista'},3000);return}
+  delete b.dataset.sure;b.textContent='Nova entrevista';
+  S=S.example?blank(START):blank(S.actors.map(a=>a.name),S.meta);view='atual';persist();render();toast('Pronto para uma nova entrevista');
+});
+$('saved').addEventListener('click',e=>{
+  const b=e.target.closest('[data-rm]');if(!b)return;
+  if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Confirmar';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Excluir'}},3000);return}
+  saved=saved.filter(it=>it.id!==b.dataset.rm);if(!coops().some(c=>c.k===coopSel))coopSel='';persist();renderOut();toast('Entrevista excluída');
+});
+
+const dlP=window.claude?.use?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
+async function saveFile(filename,blob){
+  const dl=await dlP;
+  if(dl){try{await dl.save({filename,data:blob});toast('Arquivo salvo')}catch(err){toast(err?.code==='declined'?'Download cancelado':'Não deu para baixar aqui. Use Copiar resumo.')}return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.append(a);a.click();a.remove();toast('Arquivo gerado')}catch(err){toast('Não deu para baixar aqui. Use Copiar resumo.')}
+}
+const slug=s=>norm(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'cooperativa';
+const who=()=>{if(view==='media'){const n=mediaItems().length;return `Média de ${n} entrevista${n===1?'':'s'}`}return [S.meta.nome||'Entrevista',S.meta.funcao,S.meta.local,S.meta.data].filter(Boolean).join(' · ')};
+$('png').addEventListener('click',()=>{
+  const W=1080,k=1.9,list=data();
+  const leg=[['a','Ajuda'],['n','Neutra'],['r','Atrapalha']].map(([r,t],i)=>`<circle cx="${60+i*170}" cy="1032" r="11" fill="${HEXP[r]}"/><text x="${80+i*170}" y="1041" font-size="26" fill="${HEXP.ink}">${t}</text>`).join('');
+  const str=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" viewBox="0 0 ${W} ${W}" font-family="Arial,Helvetica,sans-serif"><rect width="${W}" height="${W}" fill="#ffffff"/><text x="48" y="78" font-size="46" font-weight="700" fill="${HEXP.ink}">Diagrama de Venn · ${esc(centre())}</text><text x="48" y="118" font-size="26" fill="${HEXP.mute}">${esc(who())}</text>${drawSVG(W,140,990,list,HEXP,k)}${leg}<text x="${W-48}" y="1041" text-anchor="end" font-size="24" fill="${HEXP.mute}">Tamanho = importância · distância = proximidade</text></svg>`;
+  const img=new Image();
+  img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=W;const x=c.getContext('2d');x.drawImage(img,0,0);c.toBlob(b=>b?saveFile(`venn-${slug(centre())}.png`,b):toast('Não deu para gerar a imagem'),'image/png')};
+  img.onerror=()=>toast('Não deu para gerar a imagem');
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(str);
+});
+$('csv').addEventListener('click',()=>{
+  const src=saved.length?saved:[{meta:S.meta,actors:S.actors}];
+  const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const rows=[['Cooperativa','Município/UF','Entrevistado','Função','Data','Ator','Importância','Proximidade','Relação','Índice','Leitura','Observação']];
+  for(const it of src)for(const a of scored(it.actors))rows.push([it.meta.coop,it.meta.local,it.meta.nome,it.meta.funcao,it.meta.data,a.name,a.imp,a.prox,REL[a.rel],a.imp*a.prox,cls(a),a.obs]);
+  saveFile('venn-cooperativas.csv',new Blob(['﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n')]));
+});
+$('copy').addEventListener('click',async()=>{
+  const list=data().slice().sort((x,y)=>y.imp*y.prox-x.imp*x.prox);
+  const tmp=document.createElement('div');tmp.innerHTML=swot(list);
+  const sw=[...tmp.querySelectorAll('div')].map(d=>d.querySelector('h3').textContent+':\n'+[...d.querySelectorAll('li')].map(l=>'- '+l.textContent).join('\n')).join('\n\n');
+  const txt=`Diagrama de Venn – ${centre()} (${who()})\n\n`+list.map(a=>`${a.name}: importância ${f1(a.imp)}, proximidade ${f1(a.prox)}, ${REL[a.rel].toLowerCase()} – ${cls(a)}`).join('\n')+'\n\n'+sw;
+  try{await navigator.clipboard.writeText(txt);toast('Resumo copiado')}catch(e){toast('Não deu para copiar aqui')}
+});
+
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({cur:S,saved}));
+const start=d=>{if(d&&d.cur){S=d.cur;saved=d.saved||saved}if(!S)S=example();S.meta={...meta0(),...S.meta};render()};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
