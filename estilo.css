@@ -103,3 +103,15 @@ body.locked>*:not(#lock):not(#toast){display:none!important}
 body:not(.locked)>#lock{display:none}
 body.locked{padding-bottom:0}
 body>.lock{padding:0 16px;margin-top:max(40px,12vh)}
+.so-cel{display:none}
+@media(max-width:600px){
+.so-cel{display:inline;color:var(--ink)}
+.filt{gap:8px}.filt label{width:100%;justify-content:space-between}.filt select{flex:1}
+.filt .sp{margin-left:0}.filt button{flex:1 1 auto;padding:0 10px}
+.stats{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.stats div{padding:8px 6px}.stats b{font-size:24px}.stats span{display:block;font-size:12px;line-height:1.2}
+.rk tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 10px}
+.rk td{display:block!important;text-align:left!important;font-size:14px}
+.rk td::before{display:block;font-size:12px}
+.rk td:first-child{grid-column:1/-1;font-size:15px}.rk td:first-child::before{display:none}
+.rk td:last-child{grid-column:span 2}
+}

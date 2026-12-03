@@ -37,12 +37,12 @@
     <div class="wrap two" style="padding:0;max-width:none">
       <section class="side" aria-label="Diagrama">
         <div class="fig"><svg id="svg" role="img" aria-label="Diagrama de Venn"></svg></div>
-        <p class="key"><span><i class="dot" style="background:var(--leaf)"></i>Ajuda</span><span><i class="dot" style="background:var(--neu)"></i>Neutra</span><span><i class="dot" style="background:var(--earth)"></i>Atrapalha</span><span>Círculo maior = mais importante · mais perto do centro = mais presente</span></p>
+        <p class="key"><span class="so-cel">Número no círculo = posição no ranking abaixo.</span><span><i class="dot" style="background:var(--leaf)"></i>Ajuda</span><span><i class="dot" style="background:var(--neu)"></i>Neutra</span><span><i class="dot" style="background:var(--earth)"></i>Atrapalha</span><span>Círculo maior = mais importante · mais perto do centro = mais presente</span></p>
       </section>
       <section aria-label="Ranking">
         <h2>Ranking dos atores</h2>
         <p class="note">Índice = importância × proximidade (de 1 a 25). Parceiro-chave: as duas notas 4 ou mais.</p>
-        <table class="stack"><thead><tr><th>Ator</th><th class="num">Imp.</th><th class="num">Prox.</th><th class="num">Índice</th><th>Relação</th><th>Leitura</th></tr></thead><tbody id="tb"></tbody></table>
+        <table class="stack rk"><thead><tr><th>Ator</th><th class="num">Imp.</th><th class="num">Prox.</th><th class="num">Índice</th><th>Relação</th><th>Leitura</th></tr></thead><tbody id="tb"></tbody></table>
       </section>
     </div>
     <section aria-label="Pistas para a SWOT">
@@ -134,7 +134,7 @@ function render(){
   const acts=media(list).sort((x,y)=>y.imp*y.prox-x.imp*x.prox);
   cur={list,acts,centro:ck0?cs.find(c=>c[0]===ck0)[1]:'Cooperativas',label:sel?ps.get(sel):`${ck0?'Todos os entrevistados':'Todas as cooperativas'} (${n} entrevista${n===1?'':'s'})`};
   $('stats').innerHTML=[[ck0?1:cs.length,ck0||cs.length===1?'cooperativa':'cooperativas'],[n,n===1?'entrevista':'entrevistas'],[acts.length,'atores'],[acts.filter(a=>cls(a)==='Parceiro-chave').length,'parceiros-chave'],[acts.filter(a=>a.rel==='r').length,'atrapalham']].map(([v,t])=>`<div><b>${v}</b><span>${t}</span></div>`).join('');
-  $('tb').innerHTML=acts.length?acts.map(a=>`<tr><td data-l="Ator"><b>${esc(a.name)}</b>${n>1?` <small style="color:var(--mute)">(${a.n})</small>`:''}</td><td class="num" data-l="Importância">${f1(Math.round(a.imp*10)/10)}</td><td class="num" data-l="Proximidade">${f1(Math.round(a.prox*10)/10)}</td><td class="num" data-l="Índice">${f1(Math.round(a.imp*a.prox*10)/10)}</td><td data-l="Relação">${REL[a.rel]}</td><td data-l="Leitura">${cls(a)}</td></tr>`).join(''):'<tr><td colspan="6" class="note">Sem dados ainda.</td></tr>';
+  $('tb').innerHTML=acts.length?acts.map((a,i)=>`<tr><td data-l="Ator"><b>${i+1}. ${esc(a.name)}</b>${n>1?` <small style="color:var(--mute)">(${a.n})</small>`:''}</td><td class="num" data-l="Importância">${f1(Math.round(a.imp*10)/10)}</td><td class="num" data-l="Proximidade">${f1(Math.round(a.prox*10)/10)}</td><td class="num" data-l="Índice">${f1(Math.round(a.imp*a.prox*10)/10)}</td><td data-l="Relação">${REL[a.rel]}</td><td data-l="Leitura">${cls(a)}</td></tr>`).join(''):'<tr><td colspan="6" class="note">Sem dados ainda.</td></tr>';
   $('swot').innerHTML=swot(acts);
   const ob=list.filter(r=>String(r.obs||'').trim());
   $('obs').innerHTML=ob.length?ob.map(r=>`<li><b>${esc(r.ator.trim())}:</b> ${esc(r.obs.trim())} <small>— ${esc(r.nome.trim()||'Sem nome')}, ${esc(r.coop.trim())}</small></li>`).join(''):'<li class="note">Nenhuma observação.</li>';
@@ -169,14 +169,16 @@ function comparar(cs){
 const CSSP={ring:'var(--line)',ink:'var(--ink)',mute:'var(--mute)',coex:'var(--leaf)',a:'var(--leaf)',n:'var(--neu)',r:'var(--earth)'};
 const HEXP={ring:'#cfd8d1',ink:'#14211a',mute:'#56645b',coex:'#2e6b3b',a:'#2e6b3b',n:'#7d8580',r:'#b4441f'};
 function drawSVG(W,y0,y1,list,P,k){
+  // Tela estreita (celular): número dentro do círculo em vez do nome ao lado, que não caberia.
+  const num=k===1&&W<520;
   const cx=W/2,cy=(y0+y1)/2,R=Math.min(W,y1-y0)/2-6,n=Math.max(list.length,1);
-  const rA=R*(n>8?.13:n>5?.15:.17),rB=rA*.4,r0=R*.17,pad=(W<420?28:36)*k;
+  const rA=R*(n>8?.13:n>5?.15:.17),rB=rA*.45,r0=R*(num?.2:.17),pad=num?6:(W<420?28:36)*k;
   const dN=r0+rB*.5,dF=R-rA*.5-pad;
   const D=p=>dN+(5-p)/4*(dF-dN),RA=i=>rB+(i-1)/4*(rA-rB);
   let s='';
   for(const p of [5,3,1])s+=`<circle cx="${cx}" cy="${cy}" r="${D(p)}" fill="none" style="stroke:${P.ring}" stroke-width="${k}" stroke-dasharray="${4*k} ${4*k}"/>`;
   s+=`<text x="${cx}" y="${cy-D(1)-5*k}" text-anchor="middle" font-size="${11.5*k}" style="fill:${P.mute}">proximidade 1</text><text x="${cx}" y="${cy-D(3)-5*k}" text-anchor="middle" font-size="${11.5*k}" style="fill:${P.mute}">3</text>`;
-  let lab=cur.centro;if(lab.length>12)lab=lab.slice(0,11)+'…';
+  let lab=cur.centro==='Cooperativas'?'Todas':cur.centro.replace(/^cooperativa\s+(d[aeo]s?\s+)?/i,'');if(lab.length>12)lab=lab.slice(0,11)+'…';
   const fs=Math.min(18*k,(r0*2-10*k)/(Math.max(lab.length,4)*.56));
   s+=`<circle cx="${cx}" cy="${cy}" r="${r0}" style="fill:${P.coex}"/><text x="${cx}" y="${cy+fs*.35}" text-anchor="middle" font-size="${fs}" font-weight="700" style="fill:#fff;stroke:none">${esc(lab)}</text>`;
   const pos=list.map((a,i)=>{const t=(-90+180/n+i*360/n)*Math.PI/180;return{a,t,d:D(a.prox),r:RA(a.imp)}});
@@ -184,8 +186,9 @@ function drawSVG(W,y0,y1,list,P,k){
     const x=cx+Math.cos(q.t)*q.d,y=cy+Math.sin(q.t)*q.d;
     s+=`<circle cx="${x}" cy="${y}" r="${q.r}" style="fill:${P[q.a.rel]};stroke:${P[q.a.rel]}" fill-opacity=".22" stroke-width="${2*k}"/>`;
   }
+  if(num)pos.forEach((q,i)=>{const x=cx+Math.cos(q.t)*q.d,y=cy+Math.sin(q.t)*q.d,f=Math.max(11,Math.min(16,q.r*.9));s+=`<text x="${x}" y="${y+f*.36}" text-anchor="middle" font-size="${f}" font-weight="700" style="fill:${P.ink}">${i+1}</text>`});
   const max=W<420?15:24;
-  for(const q of pos){
+  if(!num)for(const q of pos){
     const c=Math.cos(q.t),sn=Math.sin(q.t),L=q.d+q.r+8*k;
     let lx=cx+c*L,ly=cy+sn*L,anc=c>.35?'start':c<-.35?'end':'middle';
     const nm=q.a.name.length>max?q.a.name.slice(0,max-1)+'…':q.a.name,est=nm.length*7*k;
