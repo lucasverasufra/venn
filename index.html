@@ -93,6 +93,9 @@ let S,saved=[];
 try{const st=JSON.parse(localStorage.getItem('vennCooperativas')||'{}');S=st.cur;saved=st.saved||[]}catch(e){}
 const persist=()=>{try{localStorage.setItem('vennCooperativas',JSON.stringify({cur:S,saved}))}catch(e){}};
 // O formulário começa sem atores: o entrevistador inclui cada um que for citado.
+// Rascunhos antigos: tira os 7 atores que vinham prontos e ainda não receberam nota.
+const ANTIGOS=['cooperados','compradores / indústria','prefeitura','assistência técnica (ater / emater)','ocb / sescoop','cooperativas de crédito','outras cooperativas'];
+if(S&&S.actors)S.actors=S.actors.filter(a=>!(ANTIGOS.includes(norm(a.name))&&a.imp==null&&a.prox==null&&!String(a.obs||'').trim()));
 if(!S||S.example||(S.actors||[]).every(a=>a.imp==null&&a.prox==null&&!String(a.obs||'').trim()))S=blank([],S&&!S.example?S.meta:null);
 S.meta={...meta0(),...S.meta};
 
