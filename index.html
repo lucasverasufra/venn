@@ -8,7 +8,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css">
 </head>
-<body>
+<body class="locked">
+<form class="lock" id="lock" autocomplete="off">
+  <h1 style="color:var(--ink)">Formulário de entrevista</h1>
+  <label for="pw"><h2>Senha</h2></label>
+  <div class="row"><input id="pw" type="password" autocomplete="current-password" required><button class="main">Entrar</button></div>
+  <p class="err" id="err" role="alert"></p>
+</form>
 <header>
   <div class="hrow">
     <h1>Diagrama de Venn para cooperativas</h1>
@@ -173,6 +179,26 @@ $('csv').addEventListener('click',()=>{
 });
 
 render();
+}
+</script>
+<script>
+{
+// Senha do formulário: comparada com um resumo PBKDF2-SHA256, a senha em si não fica no código.
+const SALT='6bXT7ohsIPJz5BUZ6pNi3A==',ITER=600000,H='7bc7d760c207eba5b75167e70d75729487e4cf87d22846c398e65f70015d0afc';
+const $=id=>document.getElementById(id);
+const open=()=>{document.body.classList.remove('locked');try{sessionStorage.setItem('formVennOk',H)}catch(e){}};
+async function confere(t){
+  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(t),'PBKDF2',false,['deriveBits']);
+  const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:Uint8Array.from(atob(SALT),c=>c.charCodeAt(0)),iterations:ITER,hash:'SHA-256'},k,256);
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===H;
+}
+let ok=false;try{ok=sessionStorage.getItem('formVennOk')===H}catch(e){}
+if(ok)open();else $('pw').focus();
+$('lock').addEventListener('submit',async e=>{
+  e.preventDefault();$('err').textContent='Conferindo…';
+  try{if(await confere($('pw').value.trim())){$('err').textContent='';$('pw').value='';open();scrollTo(0,0)}else{$('err').textContent='Senha incorreta.';$('pw').select()}}
+  catch(x){$('err').textContent='Este navegador não conseguiu conferir a senha.'}
+});
 }
 </script>
 </body>

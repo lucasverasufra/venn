@@ -99,3 +99,7 @@ header a{color:#d6e6d9}
 .obs{display:grid;gap:6px;margin:0;padding:0;list-style:none}
 .obs li{background:var(--panel);border-radius:8px;padding:8px 10px;font-size:15px}
 .obs small{color:var(--mute)}
+body.locked>*:not(#lock):not(#toast){display:none!important}
+body:not(.locked)>#lock{display:none}
+body.locked{padding-bottom:0}
+body>.lock{padding:0 16px;margin-top:max(40px,12vh)}
