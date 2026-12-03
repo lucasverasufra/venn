@@ -1,0 +1,5 @@
+Coloque aqui os CSVs baixados do formulário (botão "Baixar planilha")
+e rode, na pasta do projeto: python3 ferramentas/gerar_adm.py
+Depois faça o commit do adm-dados.js gerado.
+Atenção: o repositório é público, então os CSVs desta pasta ficam visíveis.
+Se não quiser isso, gere o adm-dados.js no seu computador e envie só ele.

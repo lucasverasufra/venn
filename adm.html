@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ADM · Venn de cooperativas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body style="padding-bottom:0">
+<header>
+  <div class="hrow">
+    <div><h1>Área ADM</h1><p style="margin:6px 0 0">Diagrama de Venn das cooperativas entrevistadas.</p></div>
+    <a href="index.html">← Voltar ao formulário</a>
+  </div>
+</header>
+
+<main class="wrap" style="display:block">
+  <form class="lock" id="lock">
+    <label for="pw"><h2>Senha</h2></label>
+    <div class="row"><input id="pw" type="password" inputmode="numeric" autocomplete="current-password" required><button class="main">Entrar</button></div>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+
+  <div id="app" hidden style="display:grid;gap:20px">
+    <div class="filt">
+      <label for="coop">Cooperativa <select id="coop"></select></label>
+      <label for="who">Entrevistado <select id="who"></select></label>
+      <span class="note" id="gen"></span>
+      <button class="sp" id="png">Baixar imagem do diagrama</button>
+      <button id="csv">Baixar CSV</button>
+      <button id="out">Sair</button>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="wrap two" style="padding:0;max-width:none">
+      <section class="side" aria-label="Diagrama">
+        <div class="fig"><svg id="svg" role="img" aria-label="Diagrama de Venn"></svg></div>
+        <p class="key"><span><i class="dot" style="background:var(--leaf)"></i>Ajuda</span><span><i class="dot" style="background:var(--neu)"></i>Neutra</span><span><i class="dot" style="background:var(--earth)"></i>Atrapalha</span><span>Círculo maior = mais importante · mais perto do centro = mais presente</span></p>
+      </section>
+      <section aria-label="Ranking">
+        <h2>Ranking dos atores</h2>
+        <p class="note">Índice = importância × proximidade (de 1 a 25). Parceiro-chave: as duas notas 4 ou mais.</p>
+        <table class="stack"><thead><tr><th>Ator</th><th class="num">Imp.</th><th class="num">Prox.</th><th class="num">Índice</th><th>Relação</th><th>Leitura</th></tr></thead><tbody id="tb"></tbody></table>
+      </section>
+    </div>
+    <section aria-label="Pistas para a SWOT">
+      <h2>Pistas para a SWOT</h2>
+      <div class="swot" id="swot" style="margin-top:0"></div>
+      <p class="note" style="margin-top:8px">As pistas saem das notas. Confira com o que os entrevistados falaram antes de levar para a SWOT.</p>
+    </section>
+    <section aria-label="Comparar cooperativas">
+      <h2>Comparar cooperativas</h2>
+      <p class="note">Índice médio de cada ator por cooperativa, com todos os entrevistados. Cor = relação mais citada: <span style="color:var(--leaf);font-weight:600">ajuda</span>, <span style="color:var(--mute);font-weight:600">neutra</span>, <span style="color:var(--earth);font-weight:600">atrapalha</span>. Traço = ator não citado.</p>
+      <div class="scroll" id="cmp"></div>
+    </section>
+    <section aria-label="Observações">
+      <h2>Observações</h2>
+      <ul class="obs" id="obs"></ul>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="adm-dados.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const REL={a:'Ajuda',n:'Neutra',r:'Atrapalha'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1=v=>Number.isInteger(v)?String(v):v.toFixed(1).replace('.',',');
+const ck=s=>String(s||'').trim().toLowerCase();
+const dt=s=>String(s||'').split('-').reverse().join('/');
+const cls=a=>a.imp>=4&&a.prox>=4?'Parceiro-chave':a.imp>=4?'Importante, mas distante':a.prox>=4?'Presente, pouco decisivo':'Periférico';
+const pessoa=r=>ck(r.coop)+'|'+ck(r.nome)+'|'+r.data;
+const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2200)};
+let D=null,rows=[],cur={list:[],acts:[],centro:'Cooperativas',label:''};
+
+// Mesma lógica do PESQUISA-SWOT: a senha é a chave que abre adm-dados.js (AES-GCM, chave PBKDF2-SHA256).
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function abrir(senha){
+  const E=window.ADM_DADOS;if(!E)throw new Error('sem-dados');
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(senha),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(E.salt),iterations:E.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(E.iv)},key,b64(E.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+$('lock').addEventListener('submit',async e=>{
+  e.preventDefault();$('err').textContent='Abrindo…';
+  try{D=await abrir($('pw').value);try{sessionStorage.setItem('admVennPw',$('pw').value)}catch(x){}$('err').textContent='';mostrar()}
+  catch(err){$('err').textContent=err.message==='sem-dados'?'Os dados ainda não foram gerados (adm-dados.js).':'Senha incorreta.';$('pw').select()}
+});
+$('out').addEventListener('click',()=>{try{sessionStorage.removeItem('admVennPw')}catch(x){}D=null;rows=[];$('app').hidden=true;$('lock').hidden=false;$('pw').value='';$('pw').focus()});
+
+// Junta as entrevistas do arquivo com as salvas neste aparelho pelo formulário.
+function local(){
+  const L=[];let st;
+  try{st=JSON.parse(localStorage.getItem('vennCooperativas')||'{}')}catch(e){st={}}
+  for(const it of st.saved||[])for(const a of it.actors||[])if(it.meta?.coop?.trim()&&a.name?.trim()&&a.imp!=null&&a.prox!=null)
+    L.push({coop:it.meta.coop.trim(),local:it.meta.local||'',nome:it.meta.nome||'',funcao:it.meta.funcao||'',data:it.meta.data||'',ator:a.name.trim(),imp:a.imp,prox:a.prox,rel:['a','n','r'].includes(a.rel)?a.rel:'n',obs:a.obs||''});
+  return L;
+}
+const chave=r=>JSON.stringify(['coop','nome','data','ator','imp','prox','rel'].map(k=>typeof r[k]==='string'?ck(r[k]):r[k]));
+function mostrar(){
+  $('lock').hidden=true;$('app').hidden=false;
+  rows=(D.coop||[]).slice();const ja=new Set(rows.map(chave));let novos=0;
+  for(const r of local())if(!ja.has(chave(r))){rows.push(r);ja.add(chave(r));novos++}
+  $('gen').textContent=(D.gerado?`Arquivo de ${dt(D.gerado)}`:'')+(novos?` + ${novos} nota${novos>1?'s':''} salvas neste aparelho`:'');
+  render();
+}
+
+function media(list){
+  const m=new Map();
+  for(const r of list){
+    const k=ck(r.ator);let a=m.get(k);
+    if(!a){a={id:k,name:r.ator.trim(),imp:0,prox:0,n:0,rs:{a:0,n:0,r:0}};m.set(k,a)}
+    a.imp+=r.imp;a.prox+=r.prox;a.n++;a.rs[r.rel]++;
+  }
+  return [...m.values()].map(a=>({id:a.id,name:a.name,n:a.n,imp:a.imp/a.n,prox:a.prox/a.n,rel:Object.entries(a.rs).sort((x,y)=>y[1]-x[1])[0][0]}));
+}
+const nomesCoop=()=>{const m=new Map();for(const r of rows)if(!m.has(ck(r.coop)))m.set(ck(r.coop),r.coop.trim());return [...m.entries()].sort((a,b)=>a[1].localeCompare(b[1],'pt'))};
+
+function render(){
+  const cs=nomesCoop(),pc=$('coop').value;
+  $('coop').innerHTML=`<option value="">Todas (${cs.length})</option>`+cs.map(([k,n])=>`<option value="${esc(k)}">${esc(n)}</option>`).join('');
+  $('coop').value=cs.some(c=>c[0]===pc)?pc:'';
+  const ck0=$('coop').value,inCoop=ck0?rows.filter(r=>ck(r.coop)===ck0):rows;
+  const ps=new Map();for(const r of inCoop)if(!ps.has(pessoa(r)))ps.set(pessoa(r),`${r.nome.trim()||'Sem nome'}${ck0?'':' ('+r.coop.trim()+')'} · ${dt(r.data)}`);
+  const pw=$('who').value;
+  $('who').innerHTML=`<option value="">Todos (${ps.size})</option>`+[...ps].map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('');
+  $('who').value=ps.has(pw)?pw:'';
+  const sel=$('who').value,list=sel?inCoop.filter(r=>pessoa(r)===sel):inCoop,n=sel?1:ps.size;
+  const acts=media(list).sort((x,y)=>y.imp*y.prox-x.imp*x.prox);
+  cur={list,acts,centro:ck0?cs.find(c=>c[0]===ck0)[1]:'Cooperativas',label:sel?ps.get(sel):`${ck0?'Todos os entrevistados':'Todas as cooperativas'} (${n} entrevista${n===1?'':'s'})`};
+  $('stats').innerHTML=[[ck0?1:cs.length,ck0||cs.length===1?'cooperativa':'cooperativas'],[n,n===1?'entrevista':'entrevistas'],[acts.length,'atores'],[acts.filter(a=>cls(a)==='Parceiro-chave').length,'parceiros-chave'],[acts.filter(a=>a.rel==='r').length,'atrapalham']].map(([v,t])=>`<div><b>${v}</b><span>${t}</span></div>`).join('');
+  $('tb').innerHTML=acts.length?acts.map(a=>`<tr><td data-l="Ator"><b>${esc(a.name)}</b>${n>1?` <small style="color:var(--mute)">(${a.n})</small>`:''}</td><td class="num" data-l="Importância">${f1(Math.round(a.imp*10)/10)}</td><td class="num" data-l="Proximidade">${f1(Math.round(a.prox*10)/10)}</td><td class="num" data-l="Índice">${f1(Math.round(a.imp*a.prox*10)/10)}</td><td data-l="Relação">${REL[a.rel]}</td><td data-l="Leitura">${cls(a)}</td></tr>`).join(''):'<tr><td colspan="6" class="note">Sem dados ainda.</td></tr>';
+  $('swot').innerHTML=swot(acts);
+  const ob=list.filter(r=>String(r.obs||'').trim());
+  $('obs').innerHTML=ob.length?ob.map(r=>`<li><b>${esc(r.ator.trim())}:</b> ${esc(r.obs.trim())} <small>— ${esc(r.nome.trim()||'Sem nome')}, ${esc(r.coop.trim())}</small></li>`).join(''):'<li class="note">Nenhuma observação.</li>';
+  comparar(cs);draw();
+}
+
+function swot(list){
+  const F=[],O=[],A=[];
+  for(const a of list){
+    const nm=`<b>${esc(a.name)}</b>`;
+    if(a.rel==='r'&&a.imp>=3)A.push(`${nm} tem peso (importância ${f1(Math.round(a.imp*10)/10)}) e hoje atrapalha.`);
+    else if(a.imp>=4&&a.prox>=4&&a.rel==='a')F.push(`Relação forte e próxima com ${nm}.`);
+    else if(a.imp>=4&&a.prox<4)O.push(`Aproximar ${nm}: importância ${f1(Math.round(a.imp*10)/10)}, proximidade ${f1(Math.round(a.prox*10)/10)}.`);
+    else if(a.imp<4&&a.prox>=4&&a.rel==='a')F.push(`${nm} está sempre perto e ajuda.`);
+  }
+  const strong=list.filter(a=>a.imp>=4&&a.rel==='a');
+  if(list.length>=3&&strong.length===1)A.push(`Só um parceiro forte que ajuda (<b>${esc(strong[0].name)}</b>): risco de dependência.`);
+  if(list.length>=3&&!strong.length)A.push('Nenhum ator importante que ajude: a cooperativa está isolada.');
+  const box=(t,arr,empty)=>`<div><h3>${t}</h3><ul>${arr.length?arr.map(x=>`<li>${x}</li>`).join(''):`<li>${empty}</li>`}</ul></div>`;
+  return box('Forças',F,'Nada apontado pelas notas.')+box('Oportunidades',O,'Nenhum ator importante e distante.')+box('Ameaças',A,'Nada apontado pelas notas.');
+}
+
+function comparar(cs){
+  if(!cs.length){$('cmp').innerHTML='<p class="note">Nenhuma entrevista ainda.</p>';return}
+  const avg=cs.map(([k])=>new Map(media(rows.filter(r=>ck(r.coop)===k)).map(a=>[a.id,a])));
+  const qtd=cs.map(([k])=>new Set(rows.filter(r=>ck(r.coop)===k).map(pessoa)).size);
+  const names=new Map();avg.forEach(m=>m.forEach(a=>{if(!names.has(a.id))names.set(a.id,a.name)}));
+  const lin=[...names].map(([id,name])=>({name,cells:avg.map(m=>m.get(id)),hits:avg.filter(m=>m.has(id)).length})).sort((x,y)=>y.hits-x.hits||x.name.localeCompare(y.name,'pt'));
+  $('cmp').innerHTML=`<table class="cmp"><thead><tr><th>Ator</th>${cs.map(([,n],i)=>`<th class="num">${esc(n)}<br><small>${qtd[i]} entr.</small></th>`).join('')}</tr></thead><tbody>${lin.map(r=>`<tr><td>${esc(r.name)}</td>${r.cells.map(a=>a?`<td class="num ${a.rel}" title="${REL[a.rel]} · imp. ${f1(Math.round(a.imp*10)/10)} · prox. ${f1(Math.round(a.prox*10)/10)}">${f1(Math.round(a.imp*a.prox*10)/10)}</td>`:'<td class="num n">–</td>').join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+const CSSP={ring:'var(--line)',ink:'var(--ink)',mute:'var(--mute)',coex:'var(--leaf)',a:'var(--leaf)',n:'var(--neu)',r:'var(--earth)'};
+const HEXP={ring:'#cfd8d1',ink:'#14211a',mute:'#56645b',coex:'#2e6b3b',a:'#2e6b3b',n:'#7d8580',r:'#b4441f'};
+function drawSVG(W,y0,y1,list,P,k){
+  const cx=W/2,cy=(y0+y1)/2,R=Math.min(W,y1-y0)/2-6,n=Math.max(list.length,1);
+  const rA=R*(n>8?.13:n>5?.15:.17),rB=rA*.4,r0=R*.17,pad=(W<420?28:36)*k;
+  const dN=r0+rB*.5,dF=R-rA*.5-pad;
+  const D=p=>dN+(5-p)/4*(dF-dN),RA=i=>rB+(i-1)/4*(rA-rB);
+  let s='';
+  for(const p of [5,3,1])s+=`<circle cx="${cx}" cy="${cy}" r="${D(p)}" fill="none" style="stroke:${P.ring}" stroke-width="${k}" stroke-dasharray="${4*k} ${4*k}"/>`;
+  s+=`<text x="${cx}" y="${cy-D(1)-5*k}" text-anchor="middle" font-size="${11.5*k}" style="fill:${P.mute}">proximidade 1</text><text x="${cx}" y="${cy-D(3)-5*k}" text-anchor="middle" font-size="${11.5*k}" style="fill:${P.mute}">3</text>`;
+  let lab=cur.centro;if(lab.length>12)lab=lab.slice(0,11)+'…';
+  const fs=Math.min(18*k,(r0*2-10*k)/(Math.max(lab.length,4)*.56));
+  s+=`<circle cx="${cx}" cy="${cy}" r="${r0}" style="fill:${P.coex}"/><text x="${cx}" y="${cy+fs*.35}" text-anchor="middle" font-size="${fs}" font-weight="700" style="fill:#fff;stroke:none">${esc(lab)}</text>`;
+  const pos=list.map((a,i)=>{const t=(-90+180/n+i*360/n)*Math.PI/180;return{a,t,d:D(a.prox),r:RA(a.imp)}});
+  for(const q of [...pos].sort((x,y)=>y.r-x.r)){
+    const x=cx+Math.cos(q.t)*q.d,y=cy+Math.sin(q.t)*q.d;
+    s+=`<circle cx="${x}" cy="${y}" r="${q.r}" style="fill:${P[q.a.rel]};stroke:${P[q.a.rel]}" fill-opacity=".22" stroke-width="${2*k}"/>`;
+  }
+  const max=W<420?15:24;
+  for(const q of pos){
+    const c=Math.cos(q.t),sn=Math.sin(q.t),L=q.d+q.r+8*k;
+    let lx=cx+c*L,ly=cy+sn*L,anc=c>.35?'start':c<-.35?'end':'middle';
+    const nm=q.a.name.length>max?q.a.name.slice(0,max-1)+'…':q.a.name,est=nm.length*7*k;
+    if(anc==='start'&&lx+est>W-4){lx=W-4;anc='end'}
+    if(anc==='end'&&lx-est<4){lx=4;anc='start'}
+    if(anc==='middle'){lx=Math.min(Math.max(lx,est/2+4),W-est/2-4)}
+    const a1=sn<-.35?ly-15*k:sn>.35?ly+12*k:ly-2*k;
+    s+=`<text x="${lx}" y="${a1}" text-anchor="${anc}" font-size="${13*k}" font-weight="600" style="fill:${P.ink}">${esc(nm)}</text><text x="${lx}" y="${a1+14*k}" text-anchor="${anc}" font-size="${11.5*k}" style="fill:${P.mute}">imp. ${f1(Math.round(q.a.imp*10)/10)} · prox. ${f1(Math.round(q.a.prox*10)/10)}</text>`;
+  }
+  if(!list.length)s+=`<text x="${cx}" y="${cy+r0+28*k}" text-anchor="middle" font-size="${14*k}" style="fill:${P.mute}">Nenhuma entrevista ainda</text>`;
+  return s;
+}
+const svg=$('svg');
+const draw=()=>{if(!D)return;const bb=svg.getBoundingClientRect(),W=bb.width,H=bb.height;if(!W)return;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=drawSVG(W,0,H,cur.acts,CSSP,1)};
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+$('coop').addEventListener('change',()=>{$('who').value='';render()});
+$('who').addEventListener('change',render);
+
+const dlP=window.claude?.use?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
+async function saveFile(filename,blob){
+  const dl=await dlP;
+  if(dl){try{await dl.save({filename,data:blob});toast('Arquivo salvo')}catch(err){toast(err?.code==='declined'?'Download cancelado':'Não deu para baixar aqui.')}return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.append(a);a.click();a.remove();toast('Arquivo gerado')}catch(err){toast('Não deu para baixar aqui.')}
+}
+const arq=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()||'cooperativas';
+$('png').addEventListener('click',()=>{
+  const W=1080,k=1.9;
+  const leg=[['a','Ajuda'],['n','Neutra'],['r','Atrapalha']].map(([r,t],i)=>`<circle cx="${60+i*170}" cy="1032" r="11" fill="${HEXP[r]}"/><text x="${80+i*170}" y="1041" font-size="26" fill="${HEXP.ink}">${t}</text>`).join('');
+  const t=`Diagrama de Venn · ${cur.centro}`;
+  const str=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${W}" viewBox="0 0 ${W} ${W}" font-family="Arial,Helvetica,sans-serif"><rect width="${W}" height="${W}" fill="#ffffff"/><text x="48" y="78" font-size="${Math.min(46,984/(t.length*.56))}" font-weight="700" fill="${HEXP.ink}">${esc(t)}</text><text x="48" y="118" font-size="26" fill="${HEXP.mute}">${esc(cur.label)}</text>${drawSVG(W,140,990,cur.acts,HEXP,k)}${leg}<text x="${W-48}" y="1041" text-anchor="end" font-size="24" fill="${HEXP.mute}">Tamanho = importância · distância = proximidade</text></svg>`;
+  const img=new Image();
+  img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=W;c.getContext('2d').drawImage(img,0,0);c.toBlob(b=>b?saveFile(`venn-${arq(cur.centro)}.png`,b):toast('Não deu para gerar a imagem'),'image/png')};
+  img.onerror=()=>toast('Não deu para gerar a imagem');
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(str);
+});
+$('csv').addEventListener('click',()=>{
+  const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+  const out=[['Cooperativa','Município/UF','Entrevistado','Função','Data','Ator','Importância','Proximidade','Relação','Índice','Leitura','Observação'],...cur.list.map(r=>[r.coop,r.local,r.nome,r.funcao,r.data,r.ator,r.imp,r.prox,REL[r.rel],r.imp*r.prox,cls(r),r.obs])];
+  saveFile(`adm-venn-${arq(cur.centro)}.csv`,new Blob(['﻿'+out.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}));
+});
+
+let salvo=null;try{salvo=sessionStorage.getItem('admVennPw')}catch(x){}
+if(salvo){$('pw').value=salvo;$('lock').requestSubmit()}else $('pw').focus();
+}
+</script>
+</body>
+</html>
