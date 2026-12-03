@@ -91,9 +91,39 @@ td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.bar a{display:none}}
+body.locked>*:not(#gate){display:none!important}
+#gate{display:none;min-height:100vh;place-items:center;padding:24px 16px;background:var(--band)}
+body.locked #gate{display:grid}
+#gate form{background:var(--bg);color:var(--ink);border-radius:12px;padding:24px;width:min(100%,360px);display:grid;gap:12px}
+#gate h1{font-size:32px}
+#gate .err{color:var(--earth);font-size:15px;margin:0;min-height:1.5em}
 </style>
 </head>
-<body>
+<body class="locked">
+<div id="gate">
+  <form id="gate-f" autocomplete="off">
+    <h1>Venn de cooperativas</h1>
+    <p class="note">Digite a senha para acessar o diagrama.</p>
+    <label for="gate-p" class="note">Senha</label>
+    <input id="gate-p" type="password" inputmode="numeric" autocomplete="current-password" required>
+    <button class="main" type="submit">Entrar</button>
+    <p class="err" id="gate-e" role="alert"></p>
+  </form>
+</div>
+<script>
+{
+const H='158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab';
+const open=()=>{document.body.classList.remove('locked');try{sessionStorage.setItem('vennCoopOk',H)}catch(e){}};
+try{if(sessionStorage.getItem('vennCoopOk')===H)open()}catch(e){}
+const hex=async t=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+document.getElementById('gate-f').addEventListener('submit',async e=>{
+  e.preventDefault();const i=document.getElementById('gate-p'),er=document.getElementById('gate-e');
+  let ok=false;try{ok=(await hex(i.value.trim()))===H}catch(x){er.textContent='Este navegador não conseguiu verificar a senha.';return}
+  if(ok){er.textContent='';i.value='';open();scrollTo(0,0)}else{er.textContent='Senha incorreta.';i.select()}
+});
+if(document.body.classList.contains('locked'))document.getElementById('gate-p').focus();
+}
+</script>
 <header>
   <h1>Diagrama de Venn para cooperativas</h1>
   <p>Modelo para entrevistar cooperativas. Pergunte quem se relaciona com a cooperativa e dê notas de 1 a 5 para cada ator. O diagrama, a leitura para a SWOT e a comparação entre cooperativas se atualizam sozinhos.</p>
