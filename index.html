@@ -80,7 +80,6 @@ const GROUPS=[
   ['Apoio técnico',['Assistência técnica (ATER / Emater)','OCB / Sescoop','SEBRAE','Universidades e institutos','ONGs']],
   ['Redes',['Outras cooperativas','Centrais e federações','Sindicatos rurais','Empresas da região']]
 ];
-const START=['Cooperados','Compradores / indústria','Prefeitura','Assistência técnica (ATER / Emater)','OCB / Sescoop','Cooperativas de crédito','Outras cooperativas'];
 const $=id=>document.getElementById(id);
 const uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -93,7 +92,8 @@ const cls=a=>a.imp>=4&&a.prox>=4?'Parceiro-chave':a.imp>=4?'Importante, mas dist
 let S,saved=[];
 try{const st=JSON.parse(localStorage.getItem('vennCooperativas')||'{}');S=st.cur;saved=st.saved||[]}catch(e){}
 const persist=()=>{try{localStorage.setItem('vennCooperativas',JSON.stringify({cur:S,saved}))}catch(e){}};
-if(!S||S.example)S=blank(START);
+// O formulário começa sem atores: o entrevistador inclui cada um que for citado.
+if(!S||S.example||(S.actors||[]).every(a=>a.imp==null&&a.prox==null&&!String(a.obs||'').trim()))S=blank([],S&&!S.example?S.meta:null);
 S.meta={...meta0(),...S.meta};
 
 const toast=t=>{const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2200)};
@@ -112,16 +112,16 @@ function card(a){
   <textarea data-f="obs" rows="1" aria-label="Observação sobre ${esc(a.name)}" placeholder="O que o entrevistado disse (opcional)">${esc(a.obs)}</textarea></div>`;
 }
 function renderCards(){
-  $('cards').innerHTML=S.actors.map(card).join('');
+  $('cards').innerHTML=S.actors.length?S.actors.map(card).join(''):'<p class="flag">Nenhum ator ainda. Escreva abaixo cada ator que o entrevistado citar e toque em <b>Incluir</b>.</p>';
   const have=new Set(S.actors.map(a=>norm(a.name)));
-  $('chips').innerHTML=GROUPS.map(([g,list])=>{const left=list.filter(p=>!have.has(norm(p)));return left.length?`<p class="grp">${g}</p><div class="chips">${left.map(p=>`<button data-preset="${esc(p)}">+ ${esc(p)}</button>`).join('')}</div>`:''}).join('');
+  $('chips').innerHTML=GROUPS.map(([g,list])=>{const left=list.filter(p=>!have.has(norm(p)));return left.length?`<p class="grp">Sugestões · ${g}</p><div class="chips">${left.map(p=>`<button data-preset="${esc(p)}">+ ${esc(p)}</button>`).join('')}</div>`:''}).join('');
 }
 function renderInfo(){
   const pend=S.actors.filter(a=>a.name.trim()&&(a.imp==null||a.prox==null)).map(a=>a.name);
   $('pend').textContent=pend.length?`Ainda sem nota: ${pend.join(', ')}.`:'';
   $('count').textContent=`${scored(S.actors).length} de ${S.actors.length} atores com nota`;
   const cs=coops();
-  $('saved').innerHTML=cs.length?cs.map(c=>`<h3>${esc(c.name)}${c.local?` <small class="note">· ${esc(c.local)}</small>`:''}</h3>`+c.items.map(it=>`<div class="item"><div>${esc(it.meta.nome||'Sem nome')}<small>${esc(it.meta.funcao||'função não informada')} · ${esc(it.meta.data||'')} · ${scored(it.actors).length} atores</small></div><button data-rm="${esc(it.id)}">Excluir</button></div>`).join('')).join(''):'<p class="note">Nenhuma entrevista salva ainda.</p>';
+  $('saved').innerHTML=cs.length?cs.map(c=>`<h3>${esc(c.name)}${c.local?` <small class="note">· ${esc(c.local)}</small>`:''}</h3>`+c.items.map(it=>`<div class="item"><div>${esc(it.meta.nome||'Sem nome')}<small>${esc(it.meta.funcao||'função não informada')} · ${esc(it.meta.data||'')} · ${scored(it.actors).length} ator${scored(it.actors).length===1?'':'es'}</small></div><button data-rm="${esc(it.id)}">Excluir</button></div>`).join('')).join(''):'<p class="note">Nenhuma entrevista salva ainda.</p>';
 }
 function render(){
   for(const k of ['coop','local','nome','funcao','data'])$('m-'+k).value=S.meta[k]||'';
@@ -149,14 +149,14 @@ $('save').addEventListener('click',()=>{
   if(!S.meta.coop.trim()){toast('Informe o nome da cooperativa antes de salvar');$('m-coop').focus();return}
   if(!scored(S.actors).length){toast('Dê pelo menos uma nota antes de salvar');return}
   saved.push({id:uid(),meta:{...S.meta},actors:S.actors.map(a=>({...a}))});
-  S=blank(S.actors.map(a=>a.name),S.meta);persist();render();scrollTo({top:0,behavior:'smooth'});
-  toast(`Entrevista salva (${saved.length}). Notas zeradas para a próxima.`);
+  S=blank([],S.meta);persist();render();scrollTo({top:0,behavior:'smooth'});
+  toast(`Entrevista salva (${saved.length}). Formulário limpo para a próxima.`);
 });
 $('reset').addEventListener('click',e=>{
   const b=e.currentTarget;
-  if(!b.dataset.sure&&scored(S.actors).length){b.dataset.sure='1';b.textContent='Zerar notas? Toque de novo';setTimeout(()=>{delete b.dataset.sure;b.textContent='Nova entrevista'},3000);return}
+  if(!b.dataset.sure&&scored(S.actors).length){b.dataset.sure='1';b.textContent='Limpar a entrevista? Toque de novo';setTimeout(()=>{delete b.dataset.sure;b.textContent='Nova entrevista'},3000);return}
   delete b.dataset.sure;b.textContent='Nova entrevista';
-  S=blank(S.actors.map(a=>a.name),S.meta);persist();render();toast('Pronto para uma nova entrevista');
+  S=blank([],S.meta);persist();render();toast('Pronto para uma nova entrevista');
 });
 $('saved').addEventListener('click',e=>{
   const b=e.target.closest('[data-rm]');if(!b)return;
